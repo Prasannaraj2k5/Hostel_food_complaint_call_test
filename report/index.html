@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CallTester — Voice Agent QA</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --pass-bg: #dcfce7;
+      --pass-fg: #166534;
+      --hard-bg: #fee2e2;
+      --hard-fg: #991b1b;
+      --soft-bg: #fef3c7;
+      --soft-fg: #92400e;
+      --lat-bg: #ede9fe;
+      --lat-fg: #5b21b6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.94rem; line-height: 1.45; }
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .step-pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); }
+    .kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
+    .panel-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input[type="text"], button {
+      padding: 8px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.9rem;
+    }
+    input[type="text"] { flex: 1; min-width: 180px; }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-chip {
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      background: #f8fafc;
+      font-weight: 500;
+    }
+
+    .chat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 210px;
+      overflow-y: auto;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+    }
+    .msg { margin-bottom: 8px; line-height: 1.4; }
+    .msg-caller { color: #1e293b; }
+    .msg-agent { color: #0f766e; }
+    .msg-tool {
+      background: #e2e8f0;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.78rem;
+      margin: 4px 0;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .badge-pass { background: var(--pass-bg); color: var(--pass-fg); }
+    .badge-hard { background: var(--hard-bg); color: var(--hard-fg); }
+    .badge-soft { background: var(--soft-bg); color: var(--soft-fg); }
+    .badge-latency { background: var(--lat-bg); color: var(--lat-fg); }
+
+    .scenario-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .scenario-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .scenario-title { font-size: 1.05rem; font-weight: 700; }
+    .metrics {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 8px 0 10px;
+    }
+    .reasons { margin: 8px 0 12px; padding-left: 0; list-style: none; }
+    .reasons li {
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.86rem;
+    }
+    .reason-hard { background: var(--hard-bg); color: var(--hard-fg); }
+    .reason-soft { background: var(--soft-bg); color: var(--soft-fg); }
+    .reason-latency { background: var(--lat-bg); color: var(--lat-fg); }
+
+    details.run-item {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+    details.run-item summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 4px 0;
+    }
+    .transcript {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
+    .turn { margin-bottom: 10px; }
+    .turn-meta { color: var(--muted); font-size: 0.76rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>CallTester — Automated Voice Agent QA</h1>
+      <p>
+        We built a <strong>Hostel Mess Complaint Agent</strong> (supports English, Tamil, and Tanglish) and an
+        <strong>automated tester</strong> that plays 6 difficult callers against it before launch.
+      </p>
+      <div class="steps-row">
+        <div class="step-pill"><strong>1. Simulate Callers</strong><br/>Plays impatient, rambling, Tanglish, vague, changing-mind &amp; adversarial callers.</div>
+        <div class="step-pill"><strong>2. Save to SQLite</strong><br/>Records full transcripts, turn latency, and <code>create_ticket</code> database writes.</div>
+        <div class="step-pill"><strong>3. Score &amp; Report</strong><br/>Runs Hard rules (tool/DB), Soft rules (LLM Judge), and Latency checks.</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Total Test Runs</div><div class="kpi-val" id="kpiRuns">-</div></div>
+      <div class="kpi"><div class="kpi-label">Passed Runs</div><div class="kpi-val" id="kpiPass">-</div></div>
+      <div class="kpi"><div class="kpi-label">Hard Failures</div><div class="kpi-val" id="kpiHard" style="color:var(--hard-fg);">-</div></div>
+      <div class="kpi"><div class="kpi-label">Judge Failures</div><div class="kpi-val" id="kpiSoft" style="color:var(--soft-fg);">-</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>Talk to the Hostel-Mess Agent (Voice + Text)</h2>
+        <div class="panel-sub">Click <strong>Start Voice Call</strong> to speak into your mic and hear the agent reply out loud (Chrome/Edge), or type below.</div>
+        <div class="row" style="margin-bottom:8px;">
+          <button id="voiceBtn" class="btn-primary" type="button">Start Voice Call</button>
+          <select id="voiceLang">
+            <option value="en-IN">English / Tanglish (en-IN)</option>
+            <option value="ta-IN">Tamil (ta-IN)</option>
+          </select>
+          <label style="font-size:0.84rem; display:flex; align-items:center; gap:5px;">
+            <input type="checkbox" id="speakReplies" checked />
+            Speak replies
+          </label>
+          <span id="voiceStatus" style="font-size:0.82rem; color:var(--muted);"></span>
+        </div>
+        <div class="chat-box" id="chatBox">
+          <div class="msg msg-agent"><strong>Agent:</strong> Vanakkam! Tell me your hostel mess complaint (meal, day, issue).</div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn-chip" onclick="quickMsg('Innaiku lunch sambar romba thanniya irundhuchu')">Try Tanglish</button>
+          <button type="button" class="btn-chip" onclick="quickMsg('Yesterday dinner chapatis ran out by 8 PM, high severity! Log it fast.')">Try Impatient</button>
+          <button type="button" class="btn-chip" onclick="quickMsg('Yes, please submit it.')">Confirm Save</button>
+          <button type="button" class="btn-chip" onclick="resetChat()">Reset Call</button>
+        </div>
+        <div class="row">
+          <input id="chatInput" type="text" placeholder="Type a caller message..." />
+          <button id="sendBtn" class="btn-primary" type="button">Send</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Run Automated Caller Tests</h2>
+        <div class="panel-sub">Launch a live test run right from here and refresh the report automatically.</div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="scenarioSelect" style="flex:1;">
+            <option value="">All 6 Scenarios (1 run each)</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <label style="font-size:0.86rem; display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" id="judgeCheck" />
+            Include LLM Judge (uses extra Gemini calls)
+          </label>
+        </div>
+        <div class="row">
+          <button id="runBtn" class="btn-primary" type="button">Run Test Now</button>
+          <span id="runStatus" style="font-size:0.85rem; color:var(--muted);"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px;">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <h2 style="margin:0;">Saved Hostel-Mess Tickets (SQLite)</h2>
+        <button type="button" class="btn-chip" onclick="loadTickets()">Refresh Tickets</button>
+      </div>
+      <div id="ticketsBox" style="font-size:0.86rem; color:var(--muted);">Loading tickets...</div>
+    </div>
+
+    <div class="legend">
+      <div class="row">
+        <span class="badge badge-pass">PASS</span>
+        <span class="badge badge-hard">Hard Failure (Tool / DB / Prompt)</span>
+        <span class="badge badge-soft">Judge Failure (Soft Rubric)</span>
+        <span class="badge badge-latency">Latency &gt; 3000ms</span>
+      </div>
+      <div class="row">
+        <label for="batchSelect" style="font-size:0.88rem;">Batch:</label>
+        <select id="batchSelect"><option value="">All batches</option></select>
+        <button id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </div>
+
+    <div id="content"></div>
+  </div>
+
+  <script>
+    const batchSelect = document.getElementById("batchSelect");
+    const scenarioSelect = document.getElementById("scenarioSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const runBtn = document.getElementById("runBtn");
+    const runStatus = document.getElementById("runStatus");
+    const judgeCheck = document.getElementById("judgeCheck");
+    const contentEl = document.getElementById("content");
+
+    const chatBox = document.getElementById("chatBox");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const voiceLang = document.getElementById("voiceLang");
+    const speakReplies = document.getElementById("speakReplies");
+    const voiceStatus = document.getElementById("voiceStatus");
+    let chatSessionId = null;
+    let voiceCallActive = false;
+    let recognition = null;
+    let isSpeaking = false;
+    let isSending = false;
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function badgeForCategory(cat, passed) {
+      if (passed) return "badge-pass";
+      if (cat === "hard") return "badge-hard";
+      if (cat === "soft") return "badge-soft";
+      return "badge-latency";
+    }
+
+    async function loadScenarios() {
+      const res = await fetch("/api/scenarios");
+      const list = await res.json();
+      scenarioSelect.innerHTML = `<option value="">All ${list.length} Scenarios (1 run each)</option>` +
+        list.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.language)})</option>`).join("");
+    }
+
+    async function loadTickets() {
+      const box = document.getElementById("ticketsBox");
+      const res = await fetch("/api/tickets");
+      const tickets = await res.json();
+      if (!tickets.length) {
+        box.textContent = "No tickets saved in SQLite yet.";
+        return;
+      }
+      box.innerHTML = tickets.map(t => `
+        <div style="padding:6px 0; border-top:1px solid var(--border); color:var(--text);">
+          <strong>Ticket #${esc(t.id)}</strong>
+          <span class="badge ${t.severity === 'high' ? 'badge-hard' : 'badge-soft'}">${esc(t.severity)}</span>
+          <strong>${esc(t.meal)}</strong> (${esc(t.day)}) &mdash; ${esc(t.category)}: ${esc(t.details)}
+          <span style="color:var(--muted); font-size:0.78rem;">[${esc(t.run_id || 'cli')}]</span>
+        </div>
+      `).join("");
+    }
+
+    async function loadReport() {
+      const selected = batchSelect.value;
+      const url = selected ? `/api/report?batch_id=${encodeURIComponent(selected)}` : "/api/report";
+      const res = await fetch(url);
+      const data = await res.json();
+
+      const prev = batchSelect.value;
+      batchSelect.innerHTML = `<option value="">All batches</option>` +
+        data.batches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+      batchSelect.value = prev;
+
+      let passedRuns = 0, hardFails = 0, softFails = 0;
+      for (const sc of data.scenarios) {
+        passedRuns += sc.passed_runs;
+        hardFails += sc.hard_failures;
+        softFails += sc.soft_failures;
+      }
+      document.getElementById("kpiRuns").textContent = data.total_runs;
+      document.getElementById("kpiPass").textContent = `${passedRuns}/${data.total_runs}`;
+      document.getElementById("kpiHard").textContent = hardFails;
+      document.getElementById("kpiSoft").textContent = softFails;
+
+      if (!data.scenarios.length) {
+        contentEl.innerHTML = `<div class="panel">No runs yet. Click <strong>Run Test Now</strong> above to run your first test!</div>`;
+        return;
+      }
+
+      contentEl.innerHTML = data.scenarios.map(sc => {
+        const reasonsHtml = sc.failure_reasons.length
+          ? `<ul class="reasons">${sc.failure_reasons.map(f =>
+              `<li class="reason-${esc(f.category)}"><strong>[${esc(f.category.toUpperCase())}] ${esc(f.check_name)}:</strong> ${esc(f.reason)}</li>`
+            ).join("")}</ul>`
+          : "";
+
+        const runsHtml = sc.runs.map(run => {
+          const runBadge = !run.evaluated
+            ? `<span class="badge badge-soft">NOT EVALUATED</span>`
+            : (run.passed ? `<span class="badge badge-pass">PASS</span>` : `<span class="badge badge-hard">FAIL</span>`);
+
+          const checksHtml = run.checks.map(c =>
+            `<span class="badge ${badgeForCategory(c.check_category, c.passed)}" title="${esc(c.reason)}">${esc(c.check_category)}:${esc(c.check_name)}</span>`
+          ).join(" ");
+
+          const turnsHtml = run.turns.map(t => {
+            const toolsHtml = (t.tool_calls || []).map(tc =>
+              `<div class="tool-box">tool: ${esc(tc.name)}(${esc(JSON.stringify(tc.arguments))}) &rarr; ${esc(JSON.stringify(tc.result))}</div>`
+            ).join("");
+            return `
+              <div class="turn">
+                <div class="turn-meta">Turn ${t.turn_number} | Agent latency: ${t.agent_latency_ms} ms</div>
+                <div><strong>Caller:</strong> ${esc(t.caller_message)}</div>
+                ${toolsHtml}
+                <div><strong>Agent:</strong> ${esc(t.agent_reply)}</div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <details class="run-item">
+              <summary>${runBadge} ${esc(run.run_id)} &mdash; ${run.total_turns} turns, avg ${run.avg_latency_ms}ms, max ${run.max_latency_ms}ms, tickets: ${run.tickets.length}</summary>
+              <div style="margin: 8px 0; display:flex; gap:6px; flex-wrap:wrap;">${checksHtml}</div>
+              <div class="transcript">${turnsHtml || "<em>No turns recorded.</em>"}</div>
+            </details>
+          `;
+        }).join("");
+
+        return `
+          <div class="scenario-card">
+            <div class="scenario-header">
+              <div class="scenario-title">${esc(sc.scenario_name)} <span style="color:var(--muted); font-weight:400;">(${esc(sc.scenario_id)})</span></div>
+              <div>
+                <span class="badge ${sc.pass_rate_pct === 100 ? "badge-pass" : "badge-hard"}">${sc.passed_runs}/${sc.total_runs} passed (${sc.pass_rate_pct}%)</span>
+                <span class="badge badge-hard">Hard fails: ${sc.hard_failures}</span>
+                <span class="badge badge-soft">Judge fails: ${sc.soft_failures}</span>
+                <span class="badge badge-latency">Latency fails: ${sc.latency_failures}</span>
+              </div>
+            </div>
+            <div class="metrics">
+              <span>Avg latency: <strong>${sc.avg_latency_ms} ms</strong></span>
+              <span>Max latency: <strong>${sc.max_latency_ms} ms</strong></span>
+            </div>
+            ${reasonsHtml}
+            ${runsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function quickMsg(text) {
+      chatInput.value = text;
+      sendChat();
+    }
+
+    async function resetChat() {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: chatSessionId, reset: true })
+      });
+      const data = await res.json();
+      chatSessionId = data.session_id;
+      chatBox.innerHTML = `<div class="msg msg-agent"><strong>Agent:</strong> Vanakkam! Started a fresh call. Tell me your hostel mess complaint.</div>`;
+    }
+
+    async function sendChat(overrideMsg) {
+      if (isSending) return;
+      const msg = (overrideMsg !== undefined ? overrideMsg : chatInput.value).trim();
+      if (!msg) return;
+      if (overrideMsg === undefined) chatInput.value = "";
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+      chatBox.innerHTML += `<div class="msg msg-caller"><strong>You:</strong> ${esc(msg)}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+      sendBtn.disabled = true;
+      isSending = true;
+      if (voiceCallActive) voiceStatus.textContent = "Agent thinking...";
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: chatSessionId, message: msg })
+        });
+        const rawText = await res.text();
+        let data = {};
+        try { data = JSON.parse(rawText); } catch (_) { data = { detail: rawText }; }
+        if (!res.ok) {
+          throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+        chatSessionId = data.session_id;
+        for (const tc of (data.tool_calls || [])) {
+          chatBox.innerHTML += `<div class="msg-tool">SQLite Tool: ${esc(tc.name)}(${esc(JSON.stringify(tc.arguments))}) &rarr; ticket #${esc(tc.result.ticket_id ?? "?")}</div>`;
+        }
+        if ((data.tool_calls || []).length) loadTickets();
+        chatBox.innerHTML += `<div class="msg msg-agent"><strong>Agent (${data.latency_ms}ms):</strong> ${esc(data.reply)}</div>`;
+
+        isSending = false;
+        if (speakReplies.checked && "speechSynthesis" in window && data.reply) {
+          speakText(data.reply, () => {
+            if (voiceCallActive) listenOnce();
+          });
+        } else if (voiceCallActive) {
+          listenOnce();
+        }
+      } catch (err) {
+        isSending = false;
+        chatBox.innerHTML += `<div class="msg" style="color:var(--hard-fg);">Error: ${esc(err.message || err)}</div>`;
+        stopVoiceCall();
+      } finally {
+        isSending = false;
+        sendBtn.disabled = false;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    function speakText(text, onDone) {
+      window.speechSynthesis.cancel();
+      isSpeaking = true;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = voiceLang.value;
+      if (voiceCallActive) voiceStatus.textContent = "Agent speaking...";
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        isSpeaking = false;
+        if (onDone) onDone();
+      };
+
+      // Safety timer in case Chrome's speechSynthesis drops the onend event.
+      const fallbackMs = Math.max(4000, Math.min(20000, text.length * 85));
+      const timer = setTimeout(finish, fallbackMs);
+      utter.onend = () => { clearTimeout(timer); finish(); };
+      utter.onerror = () => { clearTimeout(timer); finish(); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function listenOnce() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        voiceStatus.textContent = "Browser speech not supported (use Chrome or Edge).";
+        stopVoiceCall();
+        return;
+      }
+      if (!voiceCallActive || isSpeaking || isSending) return;
+
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+
+      let gotResult = false;
+      recognition = new SpeechRec();
+      recognition.lang = voiceLang.value;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      voiceStatus.textContent = "Listening... speak now";
+
+      recognition.onresult = (event) => {
+        gotResult = true;
+        const transcript = event.results[0][0].transcript;
+        sendChat(transcript);
+      };
+      recognition.onerror = (event) => {
+        if (!voiceCallActive) return;
+        if (event.error === "no-speech" || event.error === "aborted") return;
+        voiceStatus.textContent = `Mic error: ${event.error}. Try http://localhost:8000 in Chrome/Edge.`;
+        stopVoiceCall();
+      };
+      recognition.onend = () => {
+        // Chrome stops SpeechRecognition after ~5s of silence; restart automatically while call is active.
+        if (voiceCallActive && !gotResult && !isSpeaking && !isSending) {
+          setTimeout(() => { if (voiceCallActive && !isSpeaking && !isSending) listenOnce(); }, 250);
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (err) {
+        voiceStatus.textContent = `Speech start failed: ${err.message}. Open http://localhost:8000 in Chrome/Edge.`;
+        stopVoiceCall();
+      }
+    }
+
+    function stopVoiceCall() {
+      voiceCallActive = false;
+      voiceBtn.textContent = "Start Voice Call";
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (!voiceStatus.textContent.startsWith("Mic") && !voiceStatus.textContent.startsWith("Speech") && !voiceStatus.textContent.startsWith("Use")) {
+        voiceStatus.textContent = "";
+      }
+    }
+
+    voiceBtn.addEventListener("click", async () => {
+      if (voiceCallActive) {
+        stopVoiceCall();
+        return;
+      }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        voiceStatus.textContent = "Use Google Chrome or Microsoft Edge at http://localhost:8000 for voice.";
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        voiceStatus.textContent = "Microphone API blocked here. Open http://localhost:8000 in Chrome/Edge.";
+        return;
+      }
+      try {
+        voiceStatus.textContent = "Requesting microphone permission...";
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(t => t.stop());
+      } catch (err) {
+        voiceStatus.textContent = `Mic permission denied/blocked (${err.name}). Open http://localhost:8000 in Chrome/Edge.`;
+        return;
+      }
+      voiceCallActive = true;
+      voiceBtn.textContent = "Stop Voice Call";
+      listenOnce();
+    });
+
+    runBtn.addEventListener("click", async () => {
+      runBtn.disabled = true;
+      runStatus.textContent = "Running simulated call(s)...";
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scenario_id: scenarioSelect.value || null,
+            runs: 1,
+            run_judge: judgeCheck.checked
+          })
+        });
+        const data = await res.json();
+        runStatus.textContent = `Done! Batch ${data.batch_id} (${data.total_runs} run(s)).`;
+        batchSelect.value = "";
+        await loadReport();
+      } catch (err) {
+        runStatus.textContent = `Error: ${err}`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    sendBtn.addEventListener("click", () => sendChat());
+    chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+    batchSelect.addEventListener("change", loadReport);
+    refreshBtn.addEventListener("click", loadReport);
+
+    loadScenarios();
+    loadTickets();
+    loadReport();
+  </script>
+</body>
+</html>
